@@ -27,6 +27,10 @@ export const emptyVisit = (): VisitEntry => ({
   owner: '', track: '', reason: '', purpose: '', nextStep: '',
   status: 'Ikke kontaktet', visitDate: '', reviewedAt: '', source: '',
 })
+export function visitDraft(entry: VisitEntry = emptyVisit(), today = new Date()): VisitEntry {
+  const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+  return { ...entry, reviewedAt: entry.reviewedAt || date }
+}
 export function visitScore(entry: VisitEntry): number | null {
   if (VISIT_CRITERIA.some(({ key }) => entry.scores[key] === null)) return null
   return VISIT_CRITERIA.reduce((sum, { key, weight }) => sum + entry.scores[key]! * weight, 0) / 100

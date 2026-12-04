@@ -1,6 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { emptyVisit, visitScore, visitReady, parseVisitEntries, importVisitCsv, summarizeVisitBuildings, visitDeadline, csvCell, compareVisitRows } from '../src/visit-data.ts'
+import { emptyVisit, visitDraft, visitScore, visitReady, parseVisitEntries, importVisitCsv, summarizeVisitBuildings, visitDeadline, csvCell, compareVisitRows } from '../src/visit-data.ts'
+
+test('assessment draft defaults to the local calendar date without changing stored dates or visit dates', () => {
+  const now = new Date(2026, 11, 4, 0, 5)
+  const entry = emptyVisit()
+  entry.visitDate = '2027-01-15'
+  assert.equal(visitDraft(entry, now).reviewedAt, '2026-12-04')
+  assert.equal(visitDraft(entry, now).visitDate, '2027-01-15')
+  assert.equal(entry.reviewedAt, '')
+  assert.equal(visitDraft(undefined, new Date(2027, 0, 2, 23, 55)).reviewedAt, '2027-01-02')
+  entry.reviewedAt = '2026-10-19'
+  assert.equal(visitDraft(entry, now).reviewedAt, '2026-10-19')
+})
 
 test('unknown criteria are not zero; weights compute exact score and readiness requires evidence', () => {
   const entry = emptyVisit()

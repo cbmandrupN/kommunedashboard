@@ -52,6 +52,10 @@ synlige. Gem-knappen er fast placeret uden for panelets rulleområde. Kommunelis
 og redigeringspanelet kan rulles uafhængigt, uden at hele siden skal rulles.
 Metode og delingsvejledning ligger under **Sådan vurderes og deles listen**.
 Skift mellem panelerne eller dashboardfanerne bevarer den ugemte kladde.
+**Vurderet den** forudfyldes med browserens lokale dagsdato, når en vurdering uden
+dato åbnes. Eksisterende datoer bevares, og feltet kan ændres manuelt. Datoen gemmes
+sammen med vurderingen ved **Gem vurdering**, ikke alene ved at åbne kommunen.
+Besøgsdatoen udfyldes ikke automatisk, og historiske importer markeres fortsat som foreløbige.
 Klik på kolonneoverskrifterne for at sortere efter rang, kommune, score, status
 eller rapportudløb de næste 24 måneder; klik igen for at vende rækkefølgen.
 Ukendte point og manglende udløbstal placeres sidst i begge retninger.

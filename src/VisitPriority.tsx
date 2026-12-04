@@ -3,7 +3,7 @@ import { ArrowUpDown, Check, ChevronDown, ChevronUp, Download, Upload, Save, Sea
 import { Button, Card, Input, Select, cn } from './components/ui'
 import { fetchDashboardAsset } from './dashboard-assets'
 import {
-  VISIT_CRITERIA, VISIT_STATUSES, emptyVisit, visitScore, visitReady,
+  VISIT_CRITERIA, VISIT_STATUSES, emptyVisit, visitDraft, visitScore, visitReady,
   parseVisitEntries, importVisitCsv, csvCell, compareVisitRows,
   type Criterion, type VisitEntries, type VisitEntry, type VisitSortKey, type summarizeVisitBuildings,
 } from './visit-data'
@@ -34,7 +34,7 @@ export default function VisitPriority({ municipalities, directory, asOf, generat
   const firstCvr = [...municipalities].sort((a, b) => a.name.localeCompare(b.name, 'da-DK'))[0].cvr
   const [entries, setEntries] = useState<VisitEntries>({})
   const [selectedCvr, setSelectedCvr] = useState(firstCvr)
-  const [draft, setDraft] = useState<VisitEntry>(emptyVisit)
+  const [draft, setDraft] = useState<VisitEntry>(() => visitDraft())
   const [dirty, setDirty] = useState(false)
   const [ready, setReady] = useState(false)
   const [error, setError] = useState('')
@@ -58,7 +58,7 @@ export default function VisitPriority({ municipalities, directory, asOf, generat
       const loaded = raw ? parseVisitEntries(JSON.parse(raw), cvrs) : {}
       storageRaw.current = raw
       setEntries(loaded)
-      setDraft(loaded[firstCvr] ?? emptyVisit())
+      setDraft(visitDraft(loaded[firstCvr]))
       setReady(true)
     } catch (reason: unknown) {
       setError(`${reason instanceof Error ? reason.message : 'Lokal fil kunne ikke læses'}. Intet overskrives. Kontrollér browserens lagring eller brug en anden browserprofil.`)
@@ -113,7 +113,7 @@ export default function VisitPriority({ municipalities, directory, asOf, generat
   const select = (cvr: string) => {
     if (cvr === selectedCvr) return
     if (dirty && !window.confirm('Du har ugemte ændringer. Skift kommune uden at gemme?')) return
-    setSelectedCvr(cvr); setDraft(entries[cvr] ?? emptyVisit()); setDirty(false); setNotice('')
+    setSelectedCvr(cvr); setDraft(visitDraft(entries[cvr])); setDirty(false); setNotice('')
   }
   const active = municipalities.find((row) => row.cvr === selectedCvr)!
   const assessed = VISIT_CRITERIA.filter(({ key }) => draft.scores[key] !== null).length
@@ -216,7 +216,7 @@ export default function VisitPriority({ municipalities, directory, asOf, generat
         <div className="mt-3 flex gap-2">
           <Button size="sm" onClick={() => {
             const next = { ...entries, ...pendingImport }
-            if (persist(next)) { setDraft(next[selectedCvr] ?? emptyVisit()); setDirty(false); setPendingImport(null); setNotice('Import gemt lokalt. Historiske CSV-point er fortsat foreløbige.') }
+            if (persist(next)) { setDraft(visitDraft(next[selectedCvr])); setDirty(false); setPendingImport(null); setNotice('Import gemt lokalt. Historiske CSV-point er fortsat foreløbige.') }
           }}>Bekræft import</Button>
           <Button variant="secondary" size="sm" onClick={() => setPendingImport(null)}>Annullér import</Button>
         </div>
@@ -297,7 +297,7 @@ export default function VisitPriority({ municipalities, directory, asOf, generat
               {' · '}<strong>{numbers.format(summary.expired.reports)}</strong> udløbne
               {' · '}<strong>{numbers.format(summary.missing.buildings)}</strong> bygninger uden mærke
             </p>}
-            {draft.source && !draft.reviewedAt && <p className="mt-1 truncate text-xs text-amber-800" title={draft.source}>Historisk import · skal valideres</p>}
+            {draft.source && !entries[selectedCvr]?.reviewedAt && <p className="mt-1 truncate text-xs text-amber-800" title={draft.source}>Historisk import · skal valideres</p>}
           </div>
           <div role="tablist" aria-label="Redigér kommunens prioritering" className="flex shrink-0 border-y border-slate-200 px-3"
             onKeyDown={(event) => {

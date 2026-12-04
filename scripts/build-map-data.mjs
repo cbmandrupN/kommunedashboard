@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { parseMapShapes, summarizeMapBuildings } from '../src/map-data.ts'
 import { summarizeProperties } from '../src/properties.ts'
+import { summarizeVisitBuildings } from '../src/visit-data.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const readJson = async (...parts) => JSON.parse(await readFile(path.join(root, ...parts), 'utf8'))
@@ -18,6 +19,7 @@ const scopes = [
 ]
 const summaries = {}
 const propertySummaries = {}
+const visitSummaries = {}
 const expectedCvrs = new Set(dashboard.municipalities.map((row) => row.cvr))
 for (const [suffix, scope] of scopes) {
   if (!scope) continue
@@ -28,6 +30,7 @@ for (const [suffix, scope] of scopes) {
   }
   const municipalities = {}
   const properties = {}
+  const visits = {}
   for (const municipality of scope.municipalities) {
     const payload = await readJson('public', `buildings${suffix}`, `${municipality.cvr}.json`)
     if (payload.asOf !== dashboard.asOf || payload.municipality.cvr !== municipality.cvr) {
@@ -47,9 +50,11 @@ for (const [suffix, scope] of scopes) {
     }
     municipalities[municipality.cvr] = summary
     properties[municipality.cvr] = summarizeProperties(payload.buildings)
+    visits[municipality.cvr] = summarizeVisitBuildings(payload.buildings, dashboard.asOf)
   }
   summaries[`buildings${suffix}`] = municipalities
   propertySummaries[`buildings${suffix}`] = properties
+  visitSummaries[`buildings${suffix}`] = visits
 }
 const shapes = parseMapShapes(geometry, dashboard.municipalities)
 if (shapes.length !== 98) throw new Error('Expected all 98 Danish municipalities')
@@ -66,3 +71,6 @@ await writeFile(path.join(root, 'public', 'property-summary.json'), JSON.stringi
   scopes: propertySummaries,
 }))
 console.log(`Generated address-based property summaries for ${Object.keys(propertySummaries).length} scopes.`)
+await writeFile(path.join(root, 'public', 'visit-summary.json'), JSON.stringify({
+  asOf: dashboard.asOf, generatedAt: dashboard.generatedAt, scopes: visitSummaries,
+}))

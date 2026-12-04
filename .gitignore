@@ -3,3 +3,4 @@ dist/
 *.tsbuildinfo
 public/map-summary.json
 public/property-summary.json
+public/visit-summary.json

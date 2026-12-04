@@ -37,6 +37,7 @@ jobs:
       - run: npm run test:market
       - run: npm run test:report
       - run: npm run test:properties
+      - run: npm run test:visits
       - run: npm run build
       - name: Protect dashboard and downloads
         run: node scripts/protect-site.mjs

@@ -26,6 +26,7 @@ import MunicipalityMap from './MunicipalityMap'
 import MarketActivity from './MarketActivity'
 import UpdateReport from './UpdateReport'
 import PropertyList from './PropertyList'
+import VisitPriority from './VisitPriority'
 import { groupProperties, parsePropertySummaries } from './properties'
 import dashboardJson from './data/dashboard-data.json'
 
@@ -317,7 +318,8 @@ function downloadCsv(
 }
 
 export default function App() {
-  const [view, setView] = useState<'overview' | 'map' | 'market'>('overview')
+  const [view, setView] = useState<'overview' | 'map' | 'market' | 'visits'>('overview')
+  const [visitsOpened, setVisitsOpened] = useState(false)
   const [horizon, setHorizon] = useState<Horizon>('2026')
   const [areaScope, setAreaScope] = useState<AreaScope>('current')
   const [ownershipScope, setOwnershipScope] = useState<OwnershipScope>('direct')
@@ -740,16 +742,18 @@ export default function App() {
                 <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-blue-300">
                   <MapPin size={14} /> {view === 'market' ? 'National markedsaktivitet' : 'National udløbsplan'}
                 </div>
-                <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{view === 'market' ? 'Aktiviteten på energimærkningsmarkedet' : 'Hvornår udløber bygningernes energimærker?'}</h1>
+                <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{view === 'visits' ? 'Prioritér kommunebesøg med et konkret formål' : view === 'market' ? 'Aktiviteten på energimærkningsmarkedet' : 'Hvornår udløber bygningernes energimærker?'}</h1>
                 <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">
-                  {view === 'market'
+                  {view === 'visits'
+                    ? 'Sammenhold aktuelle kommunedata med relationer, behov og dokumenteret forretningspotentiale.'
+                    : view === 'market'
                     ? 'Følg firmaernes fundne energimærker måned for måned siden januar 2025 — på tværs af ejerskab og bygningstyper.'
                     : view === 'map'
                     ? 'Se kommunernes energimærker på Danmarkskortet, og vælg en kommune for at undersøge dens bygninger.'
                     : 'Klik på et år og se de kommuner, der har flest bygninger, hvor energimærket udløber.'}
                 </p>
               </div>
-              <div className={view === 'market' ? 'hidden' : 'flex flex-wrap items-center gap-2'}>
+              <div className={view === 'market' || view === 'visits' ? 'hidden' : 'flex flex-wrap items-center gap-2'}>
                 <Button
                   variant="secondary"
                   size="sm"
@@ -769,12 +773,12 @@ export default function App() {
         </section>
 
         <nav aria-label="Dashboardvisning" className="flex gap-1 border-b border-slate-200">
-          {([['overview', 'Oversigt'], ['map', 'Kort'], ['market', 'Markedsaktivitet']] as const).map(([value, label]) => (
+          {([['overview', 'Oversigt'], ['map', 'Kort'], ['market', 'Markedsaktivitet'], ['visits', 'Besøgsprioritering']] as const).map(([value, label]) => (
             <button
               key={value}
               type="button"
               aria-pressed={view === value}
-              onClick={() => setView(value)}
+              onClick={() => { setView(value); if (value === 'visits') setVisitsOpened(true) }}
               className={cn(
                 'border-b-2 px-5 py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600',
                 view === value ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-600 hover:text-slate-950',
@@ -855,6 +859,14 @@ export default function App() {
         )}
 
         {view === 'market' && <MarketActivity />}
+        {visitsOpened && <div hidden={view !== 'visits'}>
+          <VisitPriority municipalities={dashboard.municipalities} directory={buildingDataDirectory}
+            asOf={dashboard.asOf} generatedAt={dashboard.generatedAt} onInspect={(cvr) => {
+              selectMunicipality(cvr)
+              setBuildingFilter('all')
+              setView('overview')
+            }} />
+        </div>}
 
         {view === 'map' && (
           <MunicipalityMap

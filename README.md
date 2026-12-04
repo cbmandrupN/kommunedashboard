@@ -35,6 +35,40 @@ serverbaseret begrænsning af kodeforsøg.
 
 ## Datagrundlag
 
+### Besøgsprioritering
+
+Fanen **Besøgsprioritering** indeholder alle 98 kommuner. Hvert kriterium vurderes
+manuelt fra 1 til 5: relationer 25 %, forretningspotentiale 25 %, aktuelle behov
+25 %, økonomi/prioriteringer 15 % og geografi/ressourceforbrug 10 %. Scoren
+beregnes kun, når alle fem kriterier er vurderet. Ukendte forhold bliver aldrig nul.
+Lige scores deler rang. Listen viser tydeligt foreløbige vurderinger; en vurdering
+er begrundet, når alle kriterier har dokumentation, besøgsbegrundelse, konkret
+mødeformål og en vurderingsdato. Det er brugerens vurdering, ikke eksternt verificeret.
+
+Det genererede `visit-summary.json` indeholder kun offentlige bygningsaggregater
+for alle seks afgrænsninger: opvarmet areal, bygninger, udløbne rapporter, bygninger
+uden fundet mærke og rapportudløb fra snapshotdato til samme dato 24 måneder
+senere, inklusive begge datoer. EM-numre deduplikeres pr. kommune. Areal er
+screeningsgrundlag, ikke en omsætningsprognose. En firmatilknytning på et
+energimærke dokumenterer ikke en aktuel relation. Ændret afgrænsning opdaterer
+datagrundlaget, men ændrer ikke manuelt vurderede point.
+
+Vurderinger gemmes **kun i browserens localStorage**, efter eksplicit klik på
+**Gem vurdering**. De er ikke krypteret i browserlageret og synkroniseres ikke
+mellem kollegaer. Brug **Intern fil · del/backup** til JSON-overførsel via interne
+kanaler. En ugemt kladde medtages i denne sikkerhedskopi, men ikke i CSV-listeeksporten.
+**Eksportér liste til Excel (CSV)** eksporterer den filtrerede, gemte liste.
+Import kræver bekræftelse før erstatning af de berørte kommuner; øvrige vurderinger
+bevares. Ændringer i andre browserfaner blokerer en forældet gemning.
+
+Det historiske prioriteringsark kan importeres manuelt som semikolonsepareret CSV
+(UTF-8 eller Windows-1252). Point, ansvarlig, spor og noter bevares som foreløbige;
+2023-arealer og den gamle beregnede score bruges ikke som aktuelle fakta.
+Ukendte/gentagne kommuner, ugyldige point eller ukendte statusser afvises samlet.
+Et ark med udfyldte besøgsdatoer skal overføres via JSON-formatet for at undgå
+tvetydig datotolkning. Historiske salgsdata, noter og vurderinger må aldrig
+committes eller lægges i statiske assets. Første version er ikke en fælles CRM-løsning.
+
 Dashboardet tæller bygninger, hvor energimærket udløber, og viser deres udløbsår. Det viser
 også bygninger, der mangler et gyldigt mærke: bygninger uden et fundet mærke plus bygninger
 med et udløbet mærke.

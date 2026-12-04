@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { emptyVisit, visitScore, visitReady, parseVisitEntries, importVisitCsv, summarizeVisitBuildings, visitDeadline, csvCell } from '../src/visit-data.ts'
+import { emptyVisit, visitScore, visitReady, parseVisitEntries, importVisitCsv, summarizeVisitBuildings, visitDeadline, csvCell, compareVisitRows } from '../src/visit-data.ts'
 
 test('unknown criteria are not zero; weights compute exact score and readiness requires evidence', () => {
   const entry = emptyVisit()
@@ -52,4 +52,30 @@ test('exact 24 month window deduplicates shared reports and keeps missing labels
   assert.deepEqual(summary.upcoming, { reports: 1, buildings: 2, area: 300 })
   assert.deepEqual(summary.missing, { reports: 0, buildings: 1, area: 500 })
   assert.equal(summary.expired.reports, 1)
+})
+
+test('visit columns sort both directions with Danish names, numeric counts and unknowns last', () => {
+  const make = (name, score, status, reports) => {
+    const entry = emptyVisit()
+    for (const key of Object.keys(entry.scores)) entry.scores[key] = score
+    entry.status = status
+    return { name, entry, summary: reports === null ? undefined : { upcoming: { reports } } }
+  }
+  const rows = [
+    make('Åby', null, 'Ikke kontaktet', null),
+    make('Ærø', 5, 'Besøgt', 2),
+    make('Assens', 2, 'Kontaktet', 10),
+    make('Øby', 5, 'Afventer', 0),
+  ]
+  const names = (key, descending) => [...rows].sort((a, b) => compareVisitRows(a, b, key, descending)).map((row) => row.name)
+  assert.deepEqual(names('name', false), ['Assens', 'Ærø', 'Øby', 'Åby'])
+  assert.deepEqual(names('name', true), ['Åby', 'Øby', 'Ærø', 'Assens'])
+  assert.deepEqual(names('score', true), ['Ærø', 'Øby', 'Assens', 'Åby'])
+  assert.deepEqual(names('score', false), ['Assens', 'Ærø', 'Øby', 'Åby'])
+  assert.deepEqual(names('rank', false), names('score', true))
+  assert.deepEqual(names('rank', true), names('score', false))
+  assert.deepEqual(names('upcoming', false), ['Øby', 'Ærø', 'Assens', 'Åby'])
+  assert.deepEqual(names('upcoming', true), ['Assens', 'Ærø', 'Øby', 'Åby'])
+  assert.deepEqual(names('status', false), ['Øby', 'Ærø', 'Åby', 'Assens'])
+  assert.deepEqual(names('status', true), ['Assens', 'Åby', 'Ærø', 'Øby'])
 })

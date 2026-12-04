@@ -52,6 +52,14 @@ synlige. Gem-knappen er fast placeret uden for panelets rulleområde. Kommunelis
 og redigeringspanelet kan rulles uafhængigt, uden at hele siden skal rulles.
 Metode og delingsvejledning ligger under **Sådan vurderes og deles listen**.
 Skift mellem panelerne eller dashboardfanerne bevarer den ugemte kladde.
+Klik på kolonneoverskrifterne for at sortere efter rang, kommune, score, status
+eller rapportudløb de næste 24 måneder; klik igen for at vende rækkefølgen.
+Ukendte point og manglende udløbstal placeres sidst i begge retninger.
+Rang er fortsat den samlede scoreplacering, uanset sortering og filtrering.
+CSV-eksport følger listens aktuelle sortering.
+Klik hvor som helst på en kommunerække for at åbne dens vurdering. Kommuneknappen
+kan fortsat aktiveres med tastaturet. Klik på den allerede valgte række bevarer
+kladden uden advarsel; skift til en anden kommune advarer om ugemte ændringer.
 
 Det genererede `visit-summary.json` indeholder kun offentlige bygningsaggregater
 for alle seks afgrænsninger: opvarmet areal, bygninger, udløbne rapporter, bygninger

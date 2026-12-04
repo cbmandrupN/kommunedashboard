@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronDown, Download, Upload, Save, Search } from 'lucide-react'
+import { ArrowUpDown, Check, ChevronDown, ChevronUp, Download, Upload, Save, Search } from 'lucide-react'
 import { Button, Card, Input, Select, cn } from './components/ui'
 import { fetchDashboardAsset } from './dashboard-assets'
 import {
   VISIT_CRITERIA, VISIT_STATUSES, emptyVisit, visitScore, visitReady,
-  parseVisitEntries, importVisitCsv, csvCell,
-  type Criterion, type VisitEntries, type VisitEntry, type summarizeVisitBuildings,
+  parseVisitEntries, importVisitCsv, csvCell, compareVisitRows,
+  type Criterion, type VisitEntries, type VisitEntry, type VisitSortKey, type summarizeVisitBuildings,
 } from './visit-data'
 
 type Municipality = { cvr: string; name: string }
@@ -41,6 +41,8 @@ export default function VisitPriority({ municipalities, directory, asOf, generat
   const [notice, setNotice] = useState('')
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
+  const [sortKey, setSortKey] = useState<VisitSortKey>('rank')
+  const [sortDescending, setSortDescending] = useState(false)
   const [data, setData] = useState<Data | null>(null)
   const [dataError, setDataError] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -109,6 +111,7 @@ export default function VisitPriority({ municipalities, directory, asOf, generat
   }
   const change = (next: VisitEntry) => { setDraft(next); setDirty(true); setNotice('') }
   const select = (cvr: string) => {
+    if (cvr === selectedCvr) return
     if (dirty && !window.confirm('Du har ugemte ændringer. Skift kommune uden at gemme?')) return
     setSelectedCvr(cvr); setDraft(entries[cvr] ?? emptyVisit()); setDirty(false); setNotice('')
   }
@@ -117,6 +120,10 @@ export default function VisitPriority({ municipalities, directory, asOf, generat
   const documented = VISIT_CRITERIA.filter(({ key }) => draft.evidence[key].trim()).length
   const summaries = data?.scopes[directory]
   const summary = summaries?.[selectedCvr]
+  const sortBy = (key: VisitSortKey) => {
+    setSortDescending(key === sortKey ? !sortDescending : key === 'score' || key === 'upcoming')
+    setSortKey(key)
+  }
   const ranked = municipalities.map((row) => ({ ...row, entry: entries[row.cvr] ?? emptyVisit(), summary: summaries?.[row.cvr] }))
     .sort((a, b) => {
       const scoreA = visitScore(a.entry), scoreB = visitScore(b.entry)
@@ -128,7 +135,7 @@ export default function VisitPriority({ municipalities, directory, asOf, generat
     (!query || [row.name, row.entry.owner].some((value) => value.toLocaleLowerCase('da-DK').includes(query.toLocaleLowerCase('da-DK'))))
     && (filter === 'all' || (filter === 'ready' ? visitReady(row.entry)
       : filter === 'unknown' ? visitScore(row.entry) === null : row.entry.status === filter))
-  ))
+  )).sort((a, b) => compareVisitRows(a, b, sortKey, sortDescending))
   const exportEntries = () => {
     const current = dirty ? { ...entries, [selectedCvr]: draft } : entries
     download(`kommuneprioritering-intern-${asOf}.json`, JSON.stringify({ schemaVersion: 1, entries: current }, null, 2), 'application/json')
@@ -235,13 +242,32 @@ export default function VisitPriority({ municipalities, directory, asOf, generat
           </div>
           <div className="min-h-0 flex-1 overflow-auto" aria-label="Rul kommuneliste">
             <table aria-label="Prioriteret kommuneliste" className="table-fixed [&_td]:py-2">
-              <thead><tr><th className="w-12">Rang</th><th>Kommune</th><th className="num w-24">Score / 5</th><th className="w-32">Status</th><th className="num w-28" title="Rapporter med udløb inden for de næste 24 måneder">Udløb 24 mdr.</th></tr></thead>
+              <thead><tr>{([
+                ['rank', 'Rang', 'w-14'],
+                ['name', 'Kommune', ''],
+                ['score', 'Score / 5', 'num w-24'],
+                ['status', 'Status', 'w-28'],
+                ['upcoming', 'Udløb 24 mdr.', 'num w-28'],
+              ] as const).map(([key, label, className]) => <th key={key} className={cn('px-2', className)}
+                aria-sort={sortKey === key ? sortDescending ? 'descending' : 'ascending' : 'none'}>
+                <button type="button" aria-label={`Sortér efter ${label}`}
+                  title={key === 'upcoming' ? 'Rapporter med udløb inden for de næste 24 måneder · klik for at sortere' : `Sortér efter ${label}`}
+                  className={cn('inline-flex items-center gap-0.5 rounded-sm text-xs font-semibold hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-blue-600',
+                    sortKey === key && 'text-blue-700')}
+                  onClick={() => sortBy(key)}>
+                  {label}
+                  {sortKey !== key ? <ArrowUpDown size={12} aria-hidden="true" />
+                    : sortDescending ? <ChevronDown size={12} aria-hidden="true" /> : <ChevronUp size={12} aria-hidden="true" />}
+                </button>
+              </th>)}</tr></thead>
               <tbody>{visible.map((row) => {
                 const score = visitScore(row.entry)
                 const rank = score === null ? '—' : ranked.filter((item) => (visitScore(item.entry) ?? -1) > score).length + 1
-                return <tr key={row.cvr} className={cn(row.cvr === selectedCvr && 'selected-municipality')}>
+                return <tr key={row.cvr} className={cn('cursor-pointer', row.cvr === selectedCvr && 'selected-municipality')}
+                  onClick={() => select(row.cvr)}>
                   <td>{rank}</td><td>
-                    <button type="button" title={row.name} className="block max-w-full truncate rounded-sm text-left font-semibold text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600" aria-pressed={row.cvr === selectedCvr} onClick={() => select(row.cvr)}>{row.name}</button>
+                    <button type="button" title={row.name} className="block max-w-full truncate rounded-sm text-left font-semibold text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600" aria-pressed={row.cvr === selectedCvr}
+                      onClick={(event) => { event.stopPropagation(); select(row.cvr) }}>{row.name}</button>
                     {row.entry.reason && <p className="mt-0.5 truncate text-xs text-slate-600" title={row.entry.reason}>{row.entry.reason}</p>}
                     {row.entry.owner && !row.entry.reason && <p className="mt-0.5 truncate text-xs text-slate-600" title={row.entry.owner}>{row.entry.owner}</p>}
                   </td><td className="num">

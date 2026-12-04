@@ -31,6 +31,28 @@ export function visitScore(entry: VisitEntry): number | null {
   if (VISIT_CRITERIA.some(({ key }) => entry.scores[key] === null)) return null
   return VISIT_CRITERIA.reduce((sum, { key, weight }) => sum + entry.scores[key]! * weight, 0) / 100
 }
+export type VisitSortKey = 'rank' | 'name' | 'score' | 'status' | 'upcoming'
+type VisitSortRow = {
+  name: string
+  entry: VisitEntry
+  summary?: { upcoming: { reports: number } }
+}
+export function compareVisitRows(a: VisitSortRow, b: VisitSortRow, key: VisitSortKey, descending: boolean): number {
+  const value = (row: VisitSortRow): string | number | null => {
+    if (key === 'name') return row.name
+    if (key === 'status') return row.entry.status
+    if (key === 'upcoming') return row.summary?.upcoming.reports ?? null
+    const score = visitScore(row.entry)
+    return key === 'rank' && score !== null ? -score : score
+  }
+  const left = value(a), right = value(b)
+  if (left === null && right !== null) return 1
+  if (right === null && left !== null) return -1
+  const order = typeof left === 'string' && typeof right === 'string'
+    ? left.localeCompare(right, 'da-DK')
+    : typeof left === 'number' && typeof right === 'number' ? left - right : 0
+  return (descending ? -order : order) || a.name.localeCompare(b.name, 'da-DK')
+}
 export function visitReady(entry: VisitEntry): boolean {
   return visitScore(entry) !== null && Boolean(entry.reviewedAt && entry.reason.trim() && entry.purpose.trim())
     && VISIT_CRITERIA.every(({ key }) => Boolean(entry.evidence[key].trim()))

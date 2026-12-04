@@ -84,6 +84,21 @@ test('year legends distinguish no expiry and keep fixed, inclusive count boundar
   assert.throws(() => mapYearColor(1.5))
 })
 
+test('peak year greens lighten monotonically by calendar distance without cycling', () => {
+  const years = Array.from({ length: 31 }, (_, index) => String(2026 + index))
+  const rgb = (color) => color.slice(1).match(/../g).map((value) => parseInt(value, 16))
+  assert.equal(mapPeakColor('2026', years), '#005b52')
+  assert.equal(mapPeakColor('2056', years), '#d9eee2')
+  for (let index = 1; index < years.length; index++) {
+    const previous = rgb(mapPeakColor(years[index - 1], years))
+    const current = rgb(mapPeakColor(years[index], years))
+    assert.ok(current.every((channel, channelIndex) => channel > previous[channelIndex]))
+  }
+  assert.equal(mapPeakColor('2041', ['2056', '2041', '2026']), mapPeakColor('2041', years))
+  assert.equal(mapPeakColor('2026', ['2026']), '#005b52')
+  assert.equal(mapPeakColor(undefined, years), '#e2e8f0')
+})
+
 test('legend includes exact interval boundaries and distinguishes no data from zero percent', () => {
   for (let index = 0; index < 5; index++) {
     assert.equal(mapColor(index / 5), MAP_COLORS[index])

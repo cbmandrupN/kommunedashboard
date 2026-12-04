@@ -49,11 +49,6 @@ export function zoomMapAt(
     zoom, x: point.x - (point.x - viewport.x) * ratio, y: point.y - (point.y - viewport.y) * ratio,
   })
 }
-const PEAK_COLORS = [
-  '#d97706', '#eab308', '#84cc16', '#15803d', '#14b8a6', '#0e7490',
-  '#38bdf8', '#2563eb', '#4338ca', '#9333ea', '#db2777', '#be123c',
-  '#92400e', '#57534e', '#a3a3a3', '#0f172a',
-]
 export const MAP_YEAR_BANDS = [
   { minimum: 0, label: '0', color: '#e2e8f0' },
   { minimum: 1, label: '1–10', color: '#dbeafe' },
@@ -74,9 +69,15 @@ export function peakMapYears(summary: MapSummary): { years: string[]; reports: n
 
 export function mapPeakColor(year: string | undefined, allYears: string[]) {
   if (!year) return '#e2e8f0'
-  const index = allYears.indexOf(year)
-  if (index < 0) throw new Error('Udløbsåret mangler i kortets farveskala')
-  return PEAK_COLORS[index % PEAK_COLORS.length]
+  if (!allYears.includes(year)) throw new Error('Udløbsåret mangler i kortets farveskala')
+  const first = Math.min(...allYears.map(Number))
+  const last = Math.max(...allYears.map(Number))
+  const position = last === first ? 0 : (Number(year) - first) / (last - first)
+  const dark = [0, 91, 82]
+  const light = [217, 238, 226]
+  return `#${dark.map((channel, index) => (
+    Math.round(channel + (light[index] - channel) * position).toString(16).padStart(2, '0')
+  )).join('')}`
 }
 
 export function mapYearColor(reports: number) {

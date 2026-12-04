@@ -94,7 +94,11 @@ indlæsning. `npm run test:properties` kontrollerer grupperingen og optællingen
 
 Fanen **Kort** viser alle 98 kommuner på et Danmarkskort. Standardvisningen
 **Største udløbsår** farver hver kommune efter det år, hvor flest af dens nuværende
-gyldige energimærkningsrapporter udløber. Hvert EM-nummer tælles én gang pr. kommune,
+gyldige energimærkningsrapporter udløber. Årsskalaen går fra mørkegrøn for de nærmeste
+år til lysegrøn for de fjerneste år, med samme farve for samme år på tværs af alle
+areal-/ejerskabsscenarier. Farven gradueres efter kalenderafstand over hele
+snapshotperioden, uden gentagelse af en kategorisk palette.
+Hvert EM-nummer tælles én gang pr. kommune,
 selv om rapporten dækker flere bygninger. Ved en delt førsteplads bruges det tidligste
 år til farven, mens alle de delte år vises ved markering og i kommunepanelet.
 Grå betyder ingen kommende udløb; allerede udløbne og manglende mærker vises separat

@@ -207,7 +207,7 @@ export default function MunicipalityMap({
               : 'Energimærker på tværs af Danmark'}
         </h2>
         <p className="mt-1 text-sm text-slate-600">
-          {mode === 'peak' ? 'Farven viser det år, hvor flest af kommunens nuværende energimærker udløber.'
+          {mode === 'peak' ? 'Mørkegrøn viser de nærmeste udløbsår; farven bliver lysere, jo længere frem kommunens største udløbsår ligger.'
             : mode === 'year' ? 'Jo mørkere blå, jo flere energimærkningsrapporter udløber i det valgte år.'
               : 'Farven viser andelen af opvarmet BBR-areal med gyldigt energimærke.'}
           {' '}Vælg en kommune for at se dens udløbsplan.
@@ -375,7 +375,7 @@ export default function MunicipalityMap({
             </ul>
             <p className="mt-2 text-[11px] leading-4 text-slate-500">
               {mode === 'coverage' ? '20, 40, 60 og 80 % hører til næste interval. 100 % er med i sidste interval.'
-                : mode === 'peak' ? 'Ved lige mange rapporter i flere år farves kommunen efter det tidligste. Alle delte førstepladser vises ved valg eller markering.'
+                : mode === 'peak' ? 'Mørkegrøn = nærmest nu · lysegrøn = længst frem. Ved lige mange rapporter i flere år bruges det tidligste til farven; alle delte førstepladser vises ved valg eller markering.'
                   : 'Skalaen viser absolutte rapportantal og er ens for alle år og afgrænsninger.'}
               {' '}Kort: <a href="https://www.geoboundaries.org/" target="_blank" rel="noreferrer" className="underline">geoBoundaries</a>
               {' '}/ Wikimedia Commons, kommunegrænser fra 2018 (Public Domain).

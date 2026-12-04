@@ -708,8 +708,8 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800">
-      <header className="border-b border-slate-200 bg-white">
+    <div className={cn('min-h-screen bg-slate-50 text-slate-800', view === 'visits' && 'flex h-dvh flex-col overflow-hidden')}>
+      <header className="shrink-0 border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white shadow-sm">
@@ -733,8 +733,8 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto flex max-w-[1500px] flex-col gap-5 p-4 sm:p-6">
-        <section className="overflow-hidden rounded-2xl bg-slate-950 text-white shadow-sm">
+      <main className={cn('mx-auto flex w-full max-w-[1500px] flex-col', view === 'visits' ? 'min-h-0 flex-1 gap-2 p-3' : 'gap-5 p-4 sm:p-6')}>
+        {view !== 'visits' && <section className="overflow-hidden rounded-2xl bg-slate-950 text-white shadow-sm">
           <div className="relative px-5 py-6 sm:px-7">
             <div className="absolute inset-y-0 right-0 hidden w-1/3 bg-[radial-gradient(circle_at_center,rgba(37,99,235,0.35),transparent_70%)] lg:block" />
             <div className="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
@@ -742,18 +742,16 @@ export default function App() {
                 <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-blue-300">
                   <MapPin size={14} /> {view === 'market' ? 'National markedsaktivitet' : 'National udløbsplan'}
                 </div>
-                <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{view === 'visits' ? 'Prioritér kommunebesøg med et konkret formål' : view === 'market' ? 'Aktiviteten på energimærkningsmarkedet' : 'Hvornår udløber bygningernes energimærker?'}</h1>
+                <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{view === 'market' ? 'Aktiviteten på energimærkningsmarkedet' : 'Hvornår udløber bygningernes energimærker?'}</h1>
                 <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">
-                  {view === 'visits'
-                    ? 'Sammenhold aktuelle kommunedata med relationer, behov og dokumenteret forretningspotentiale.'
-                    : view === 'market'
+                  {view === 'market'
                     ? 'Følg firmaernes fundne energimærker måned for måned siden januar 2025 — på tværs af ejerskab og bygningstyper.'
                     : view === 'map'
                     ? 'Se kommunernes energimærker på Danmarkskortet, og vælg en kommune for at undersøge dens bygninger.'
                     : 'Klik på et år og se de kommuner, der har flest bygninger, hvor energimærket udløber.'}
                 </p>
               </div>
-              <div className={view === 'market' || view === 'visits' ? 'hidden' : 'flex flex-wrap items-center gap-2'}>
+              <div className={view === 'market' ? 'hidden' : 'flex flex-wrap items-center gap-2'}>
                 <Button
                   variant="secondary"
                   size="sm"
@@ -770,9 +768,9 @@ export default function App() {
               </div>
             </div>
           </div>
-        </section>
+        </section>}
 
-        <nav aria-label="Dashboardvisning" className="flex gap-1 border-b border-slate-200">
+        <nav aria-label="Dashboardvisning" className="flex shrink-0 gap-1 border-b border-slate-200">
           {([['overview', 'Oversigt'], ['map', 'Kort'], ['market', 'Markedsaktivitet'], ['visits', 'Besøgsprioritering']] as const).map(([value, label]) => (
             <button
               key={value}
@@ -780,7 +778,8 @@ export default function App() {
               aria-pressed={view === value}
               onClick={() => { setView(value); if (value === 'visits') setVisitsOpened(true) }}
               className={cn(
-                'border-b-2 px-5 py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600',
+                'border-b-2 px-5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600',
+                view === 'visits' ? 'py-2' : 'py-3',
                 view === value ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-600 hover:text-slate-950',
               )}
             >{label}</button>
@@ -788,10 +787,12 @@ export default function App() {
         </nav>
 
         {view !== 'market' && <section
-          className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white px-4 py-4 shadow-sm"
-          aria-labelledby="scope-title"
+          className={cn('flex shrink-0 flex-col rounded-xl border border-slate-200 bg-white',
+            view === 'visits' ? 'px-3 py-1' : 'gap-4 px-4 py-4 shadow-sm')}
+          aria-label={view === 'visits' ? 'Afgrænsning af prioriteringsgrundlag' : undefined}
+          aria-labelledby={view === 'visits' ? undefined : 'scope-title'}
         >
-          <div className="max-w-4xl">
+          <div className="max-w-4xl" hidden={view === 'visits'}>
             <div className="flex flex-wrap items-center gap-2">
               <h2 id="scope-title" className="text-sm font-semibold text-slate-950">
                 Afgrænsning
@@ -813,7 +814,8 @@ export default function App() {
               onChange={(value) => setEntityMode(value as 'buildings' | 'properties')}
             />}
             <ScopeControl
-              label="Opvarmet BBR-areal"
+              label={view === 'visits' ? 'Opvarmet areal' : 'Opvarmet BBR-areal'}
+              compact={view === 'visits'}
               ariaLabel="Vælg interval for opvarmet BBR-areal"
               value={areaScope}
               options={AREA_SCOPE_OPTIONS}
@@ -824,6 +826,7 @@ export default function App() {
             />
             <ScopeControl
               label="Ejerskab"
+              compact={view === 'visits'}
               ariaLabel="Vælg ejerskab"
               value={ownershipScope}
               options={[
@@ -859,7 +862,7 @@ export default function App() {
         )}
 
         {view === 'market' && <MarketActivity />}
-        {visitsOpened && <div hidden={view !== 'visits'}>
+        {visitsOpened && <div hidden={view !== 'visits'} className={view === 'visits' ? 'min-h-0 flex-1' : undefined}>
           <VisitPriority municipalities={dashboard.municipalities} directory={buildingDataDirectory}
             asOf={dashboard.asOf} generatedAt={dashboard.generatedAt} onInspect={(cvr) => {
               selectMunicipality(cvr)
@@ -1569,10 +1572,10 @@ export default function App() {
         </div>
       </main>
 
-      <footer className="mx-auto flex max-w-[1500px] flex-wrap justify-between gap-2 px-6 pb-8 pt-2 text-xs text-slate-400">
+      {view !== 'visits' && <footer className="mx-auto flex max-w-[1500px] flex-wrap justify-between gap-2 px-6 pb-8 pt-2 text-xs text-slate-400">
         <span>{view === 'market' ? 'Kilde: EMOData · opgørelse efter gyldighedsstart' : 'Kilde: kommunalt bygningsudtræk og EMOData'}</span>
         <span>{view === 'market' ? 'Markedsperioden starter 1. januar 2025' : `Opgjort pr. ${sourceDate}`}</span>
-      </footer>
+      </footer>}
     </div>
   )
 }
@@ -1584,6 +1587,7 @@ function ScopeControl({
   options,
   onChange,
   disabledValues = [],
+  compact = false,
 }: {
   label: string
   ariaLabel: string
@@ -1591,10 +1595,11 @@ function ScopeControl({
   options: ReadonlyArray<readonly [string, string]>
   onChange: (value: string) => void
   disabledValues?: string[]
+  compact?: boolean
 }) {
   return (
-    <div className="min-w-0 max-w-full">
-      <div className="mb-1.5 text-xs font-medium text-slate-600">
+    <div className={cn('min-w-0 max-w-full', compact && 'flex items-center gap-2')}>
+      <div className={cn('text-xs font-medium text-slate-600', !compact && 'mb-1.5')}>
         {label}
       </div>
       <div

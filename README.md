@@ -45,6 +45,14 @@ Lige scores deler rang. Listen viser tydeligt foreløbige vurderinger; en vurder
 er begrundet, når alle kriterier har dokumentation, besøgsbegrundelse, konkret
 mødeformål og en vurderingsdato. Det er brugerens vurdering, ikke eksternt verificeret.
 
+Desktopfanen er et skærmhøjt arbejdsområde med en kompakt kommuneliste og et
+redigeringspanel. Panelet har tre faner: **Vurdering**, **Besøgsplan** og
+**Datagrundlag**. Dokumentation åbnes ét kriterium ad gangen; øvrige point forbliver
+synlige. Gem-knappen er fast placeret uden for panelets rulleområde. Kommunelisten
+og redigeringspanelet kan rulles uafhængigt, uden at hele siden skal rulles.
+Metode og delingsvejledning ligger under **Sådan vurderes og deles listen**.
+Skift mellem panelerne eller dashboardfanerne bevarer den ugemte kladde.
+
 Det genererede `visit-summary.json` indeholder kun offentlige bygningsaggregater
 for alle seks afgrænsninger: opvarmet areal, bygninger, udløbne rapporter, bygninger
 uden fundet mærke og rapportudløb fra snapshotdato til samme dato 24 måneder

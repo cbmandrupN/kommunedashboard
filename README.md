@@ -92,17 +92,41 @@ samlede areal. `public/property-summary.json` dannes sammen med kortsummerne fø
 dev/build og krypteres ved publicering. Snapshot og kommunesummer valideres ved
 indlæsning. `npm run test:properties` kontrollerer grupperingen og optællingen.
 
-Fanen **Kort** viser alle 98 kommuner på et Danmarkskort. Farverne angiver gyldigt
-energimærket opvarmet BBR-areal divideret med hele det medtagne opvarmede BBR-areal,
-ikke andelen af bygninger. Areal og ejerskab følger de samme filtre som **Oversigt**.
+Fanen **Kort** viser alle 98 kommuner på et Danmarkskort. Standardvisningen
+**Største udløbsår** farver hver kommune efter det år, hvor flest af dens nuværende
+gyldige energimærkningsrapporter udløber. Hvert EM-nummer tælles én gang pr. kommune,
+selv om rapporten dækker flere bygninger. Ved en delt førsteplads bruges det tidligste
+år til farven, mens alle de delte år vises ved markering og i kommunepanelet.
+Grå betyder ingen kommende udløb; allerede udløbne og manglende mærker vises separat
+i statustabellen og må ikke forveksles med et fremtidigt udløbsår.
+
+**Udløb i valgt år** viser absolutte rapportantal med samme blå skala for alle år
+og scenarier: 0, 1–10, 11–25, 26–50, 51–100 og 101+. Året kan vælges i årsvælgeren
+eller ved at klikke på et år i kommunens udløbsplan. Uden kommunevalg vises de fem
+kommuner med flest rapportudløb i det valgte år. Landstal er summen af kommunernes
+rapportantal, så en rapport med flere kommunale ejere kan tælle hos hver kommune.
+Årsvalgene kommer fra hele snapshotperioden, også gyldige mærker efter 2037.
+Udløbsplanen er en screening af eksisterende mærker, ikke en prognose for nye ordrer.
+
+**Gyldigt areal** bevarer den tidligere kortvisning: gyldigt energimærket opvarmet
+BBR-areal divideret med hele det medtagne opvarmede BBR-areal, ikke andelen af
+bygninger. Areal og ejerskab følger de samme filtre som **Oversigt**.
 Vælg en kommune med mus, tastatur eller kommunelisten for at se status i antal og m²
 samt udløbsår. **Vis bygningsliste** åbner kommunens bygninger i oversigten uden
-års- eller firmafilter. Zoomknapper og træk i det forstørrede kort gør små kommuner
-tilgængelige. Grå angiver, at der ikke er opvarmet areal i den valgte afgrænsning.
+års- eller firmafilter. Musehjul og pegefelt zoomer omkring markøren; dobbeltklik
+zoomer ind samme sted (Shift+dobbeltklik zoomer ud). Zoomknapper bruger trin på 35 %
+med en kort overgang, medmindre reduceret bevægelse er valgt i operativsystemet.
+Zoomniveauet vises i procent fra 100 til 800 %. Træk flytter det forstørrede kort uden
+at vælge en kommune ved slip; **Nulstil kort** viser hele Danmark igen.
+Ved zoomgrænserne kan almindelig hjulrulning fortsætte på siden.
+I arealvisningen angiver grå, at der ikke er opvarmet areal i den valgte afgrænsning.
 
-Kortsummerne genereres automatisk før udviklingsserver og build fra de samme
+Kortsummerne, inklusive deduplikerede rapportantal pr. udløbsår, genereres automatisk
+før udviklingsserver og build fra de samme
 kommunevise bygningsfiler som bygningslisten. Også gyldige mærker efter 2037 indgår.
-Build afbrydes ved uoverensstemmelse mellem dashboardets snapshot/antal og filerne.
+Build afbrydes ved uoverensstemmelse mellem dashboardets snapshot/antal og filerne,
+eller hvis en rapport har modstridende udløbsår. Årsrapportantal kontrolleres også mod
+dashboardets rapportsummer.
 `public/map-summary.json` er genereret og krypteres sammen med resten af siden.
 Ingen kortdata hentes fra en tredjepart, når en kollega åbner dashboardet.
 Kommunegrænserne i `data/municipalities.geojson` er

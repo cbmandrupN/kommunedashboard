@@ -40,6 +40,11 @@ for (const [suffix, scope] of scopes) {
       || summary.unlabelled.buildings !== municipality.unlabelled.buildings) {
       throw new Error(`Map totals differ from dashboard: ${suffix}/${municipality.cvr}`)
     }
+    for (const year of dashboard.years) {
+      if ((summary.years[year]?.reports ?? 0) !== municipality.metrics.labels[year]) {
+        throw new Error(`Map report counts differ from dashboard: ${suffix}/${municipality.cvr}/${year}`)
+      }
+    }
     municipalities[municipality.cvr] = summary
     properties[municipality.cvr] = summarizeProperties(payload.buildings)
   }

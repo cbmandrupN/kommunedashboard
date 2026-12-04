@@ -4,12 +4,13 @@ export type MapSummary = {
   valid: MapMeasure
   expired: MapMeasure
   unlabelled: MapMeasure
-  years: Record<string, MapMeasure>
+  years: Record<string, MapMeasure & { reports: number }>
 }
 export type MapBuilding = {
   area: number
   status: 'valid' | 'expired' | 'unlabelled'
   validTo: string
+  energyLabel: string
 }
 export type MapShape = { code: string; path: string }
 export type MapData = {
@@ -20,6 +21,68 @@ export type MapData = {
 }
 
 export const MAP_COLORS = ['#edf8f1', '#b6e2cd', '#76c6aa', '#329f88', '#005b52']
+export const MAP_WIDTH = 1000
+export const MAP_HEIGHT = 850
+export const MAP_MAX_ZOOM = 8
+export type MapViewport = { zoom: number; x: number; y: number }
+export const INITIAL_MAP_VIEWPORT: MapViewport = { zoom: 1, x: MAP_WIDTH / 2, y: MAP_HEIGHT / 2 }
+
+export function constrainMapViewport(viewport: MapViewport): MapViewport {
+  const zoom = Math.max(1, Math.min(MAP_MAX_ZOOM, viewport.zoom))
+  const halfWidth = MAP_WIDTH / zoom / 2
+  const halfHeight = MAP_HEIGHT / zoom / 2
+  return {
+    zoom,
+    x: Math.max(halfWidth, Math.min(MAP_WIDTH - halfWidth, viewport.x)),
+    y: Math.max(halfHeight, Math.min(MAP_HEIGHT - halfHeight, viewport.y)),
+  }
+}
+
+export function zoomMapAt(
+  viewport: MapViewport,
+  factor: number,
+  point: { x: number; y: number } = viewport,
+): MapViewport {
+  const zoom = Math.max(1, Math.min(MAP_MAX_ZOOM, viewport.zoom * factor))
+  const ratio = viewport.zoom / zoom
+  return constrainMapViewport({
+    zoom, x: point.x - (point.x - viewport.x) * ratio, y: point.y - (point.y - viewport.y) * ratio,
+  })
+}
+const PEAK_COLORS = [
+  '#d97706', '#eab308', '#84cc16', '#15803d', '#14b8a6', '#0e7490',
+  '#38bdf8', '#2563eb', '#4338ca', '#9333ea', '#db2777', '#be123c',
+  '#92400e', '#57534e', '#a3a3a3', '#0f172a',
+]
+export const MAP_YEAR_BANDS = [
+  { minimum: 0, label: '0', color: '#e2e8f0' },
+  { minimum: 1, label: '1–10', color: '#dbeafe' },
+  { minimum: 11, label: '11–25', color: '#93c5fd' },
+  { minimum: 26, label: '26–50', color: '#3b82f6' },
+  { minimum: 51, label: '51–100', color: '#1d4ed8' },
+  { minimum: 101, label: '101+', color: '#172554' },
+] as const
+
+export function peakMapYears(summary: MapSummary): { years: string[]; reports: number } {
+  const maximum = Math.max(0, ...Object.values(summary.years).map((value) => value.reports))
+  return {
+    years: maximum === 0 ? [] : Object.keys(summary.years)
+      .filter((year) => summary.years[year].reports === maximum).sort(),
+    reports: maximum,
+  }
+}
+
+export function mapPeakColor(year: string | undefined, allYears: string[]) {
+  if (!year) return '#e2e8f0'
+  const index = allYears.indexOf(year)
+  if (index < 0) throw new Error('Udløbsåret mangler i kortets farveskala')
+  return PEAK_COLORS[index % PEAK_COLORS.length]
+}
+
+export function mapYearColor(reports: number) {
+  if (!Number.isSafeInteger(reports) || reports < 0) throw new Error('Ugyldigt rapportantal til kortet')
+  return [...MAP_YEAR_BANDS].reverse().find((band) => reports >= band.minimum)!.color
+}
 
 export function summarizeMapBuildings(buildings: MapBuilding[]): MapSummary {
   const summary: MapSummary = {
@@ -29,6 +92,7 @@ export function summarizeMapBuildings(buildings: MapBuilding[]): MapSummary {
     unlabelled: { buildings: 0, area: 0 },
     years: {},
   }
+  const reportYears = new Map<string, string>()
   for (const building of buildings) {
     if (!Number.isFinite(building.area) || building.area < 0
       || !['valid', 'expired', 'unlabelled'].includes(building.status)) {
@@ -39,13 +103,22 @@ export function summarizeMapBuildings(buildings: MapBuilding[]): MapSummary {
     summary[building.status].buildings += 1
     summary[building.status].area += building.area
     if (building.status === 'valid') {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(building.validTo)) {
-        throw new Error('Gyldigt mærke mangler udløbsdato')
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(building.validTo)
+        || typeof building.energyLabel !== 'string' || !building.energyLabel.trim()) {
+        throw new Error('Gyldigt mærke mangler udløbsdato eller rapportnummer')
       }
       const year = building.validTo.slice(0, 4)
-      const bucket = summary.years[year] ??= { buildings: 0, area: 0 }
+      const previousYear = reportYears.get(building.energyLabel)
+      if (previousYear && previousYear !== year) {
+        throw new Error('Samme energimærke har modstridende udløbsår')
+      }
+      const bucket = summary.years[year] ??= { buildings: 0, area: 0, reports: 0 }
       bucket.buildings += 1
       bucket.area += building.area
+      if (!previousYear) {
+        bucket.reports += 1
+        reportYears.set(building.energyLabel, year)
+      }
     }
   }
   return summary
@@ -59,9 +132,10 @@ export function combineMapSummaries(summaries: MapSummary[]): MapSummary {
       total[key].area += summary[key].area
     }
     for (const [year, value] of Object.entries(summary.years)) {
-      const bucket = total.years[year] ??= { buildings: 0, area: 0 }
+      const bucket = total.years[year] ??= { buildings: 0, area: 0, reports: 0 }
       bucket.buildings += value.buildings
       bucket.area += value.area
+      bucket.reports += value.reports
     }
   }
   return total
